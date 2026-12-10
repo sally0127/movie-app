@@ -27,6 +27,12 @@ function createDefaultSeats() {
   return seats
 }
 
+function isHoldActive(seat,now){
+  return seat.status === "selected"
+    && seat.holdExpiresAt
+    && seat.holdExpiresAt.toMillis() > now
+}
+
 export default function BookingSeatPage() {
 
   const location = useLocation()
@@ -35,6 +41,13 @@ export default function BookingSeatPage() {
   const { cinema, movie, date, showings, paymentMethod } = location.state || {}
   const showtimeId = `${cinema}_${movie}_${date}_${showings}`.replaceAll("/", "-")
   const [seats, setSeats] = useState({})
+
+  const [now, setNow] = useState(Date.now())
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [])
 
   useEffect(() => {
     const ref = doc(db, "showtimes", showtimeId)
@@ -67,8 +80,7 @@ export default function BookingSeatPage() {
         const snap = await tx.get(ref)
         const seat = snap.data().seats[seatId]
         const now = Date.now()
-        const isExpired = seat.holdExpiresAt && seat.holdExpiresAt.toMillis() <= now
-        const isHeld = seat.status === "selected" && !isExpired
+        const isHeld = isHoldActive(seat, now)
 
         if (seat.status === "sold") throw new Error("此座位已售出")
         if (isHeld && seat.selectedBy !== currentUser.uid) throw new Error("此座位保留中")
@@ -96,8 +108,14 @@ export default function BookingSeatPage() {
   }
 
   const selectedSeats = Object.entries(seats)
-    .filter(([id, seat]) => seat.status === "selected" && seat.selectedBy === currentUser?.uid)
+    .filter(([id, seat]) => isHoldActive(seat, now) && seat.selectedBy === currentUser?.uid)
     .map(([id]) => id)
+
+  const myExpiry = Math.min(
+    ...selectedSeats.map(id => seats[id].holdExpiresAt.toMillis())
+  )
+  const secondsLeft = selectedSeats.length > 0 ? Math.max(0, Math.floor((myExpiry - now) / 1000)) : 0
+  const countdown = `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, "0")}`
 
   const handleConfirmBooking = async () => {
     if (selectedSeats.length === 0) {
@@ -122,11 +140,14 @@ export default function BookingSeatPage() {
             {row.map(seatId => {
               const seat = seats[seatId]
               if (!seat) return null
-              const isOthers = seat.status === "selected" && seat.selectedBy !== currentUser?.uid
+              const held = isHoldActive(seat, now)
+              const isMine = held && seat.selectedBy === currentUser?.uid
+              const isOthers = held && seat.selectedBy !== currentUser?.uid
+              const cssClass = seat.status === "sold" || isOthers ? "sold" : isMine ? "selected" : "available"
               return (
                 <div
                   key={seatId}
-                  className={`seat ${isOthers ? "sold" : seat.status}`}
+                  className={`seat ${cssClass}`}
                   onClick={() => handleSeatClick(seatId)}>
                   {seatId}
                 </div>
@@ -139,6 +160,7 @@ export default function BookingSeatPage() {
       <div className="selected-info">
         <p>已選座位:{selectedSeats.length > 0 ? selectedSeats.join(", ") : "尚未選擇"}</p>
         <p>已選數量:{selectedSeats.length}</p>
+        {selectedSeats.length > 0 && <p>保留剩餘時間：{countdown}</p>}
       </div>
 
       <button
