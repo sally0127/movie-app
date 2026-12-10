@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { doc, onSnapshot, runTransaction } from "firebase/firestore"
+import { doc, onSnapshot, runTransaction, Timestamp } from "firebase/firestore"
 import { db } from './firebase'
 import { useAuth } from './AuthContext'
+
+const HOLD_MINUTES = 5
 
 const SEAT_ROWS = [
   ["A1", "A2", "A3", "A4", "A5"],
@@ -58,7 +60,39 @@ export default function BookingSeatPage() {
       navigate("/login")
       return
     }
-    // 下一步：改成用 transaction 寫入 selectedBy 和 holdExpiresAt
+
+    const ref = doc(db, "showtimes", showtimeId)
+    try {
+      await runTransaction(db, async (tx) => {
+        const snap = await tx.get(ref)
+        const seat = snap.data().seats[seatId]
+        const now = Date.now()
+        const isExpired = seat.holdExpiresAt && seat.holdExpiresAt.toMillis() <= now
+        const isHeld = seat.status === "selected" && !isExpired
+
+        if (seat.status === "sold") throw new Error("此座位已售出")
+        if (isHeld && seat.selectedBy !== currentUser.uid) throw new Error("此座位保留中")
+
+        // 自己保留中再點一次：取消選位，不會延長保留時間
+        if (isHeld && seat.selectedBy === currentUser.uid) {
+          tx.update(ref, {
+            [`seats.${seatId}.status`]: "available",
+            [`seats.${seatId}.selectedBy`]: null,
+            [`seats.${seatId}.holdExpiresAt`]: null,
+          })
+          return
+        }
+
+        // 可選，或別人的保留已到期：改由自己保留
+        tx.update(ref, {
+          [`seats.${seatId}.status`]: "selected",
+          [`seats.${seatId}.selectedBy`]: currentUser.uid,
+          [`seats.${seatId}.holdExpiresAt`]: Timestamp.fromMillis(now + HOLD_MINUTES * 60 * 1000),
+        })
+      })
+    } catch (err) {
+      alert(err.message)
+    }
   }
 
   const selectedSeats = Object.entries(seats)
