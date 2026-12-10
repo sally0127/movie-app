@@ -1,5 +1,9 @@
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
+import { doc, collection, runTransaction, serverTimestamp } from 'firebase/firestore'
+import { db } from './firebase'
+import { useAuth } from './AuthContext'
+import { isHoldActive } from './seatUtils'
 
 export default function OrderSummaryPage() {
 	const { state } = useLocation()
@@ -9,11 +13,56 @@ export default function OrderSummaryPage() {
 		date,
 		showings,
 		paymentMethod,
-		seats = []
+		seats = [],
+		showtimeId
 	} = state || {}
+	const {currentUser} = useAuth()
+	const navigate = useNavigate()
 	const [isBooked, setIsBooked] = useState(false)
 
 	const paymentMethodText = paymentMethod === 'counter' ? '現場付款' : '線上付款'
+	const [isPaying, setIsPaying] = useState(false)
+	
+	const handlePay = async () => {
+		if (isPaying) return
+		setIsPaying(true)
+		const showtimeRef = doc(db, "showtimes", showtimeId)
+		const orderRef = doc(collection(db, "orders"))
+		try {
+			await runTransaction(db, async (tx) => {
+				const snap = await tx.get(showtimeRef)
+				const current = snap.data().seats
+				const now = Date.now()
+
+				// 付款前再確認一次：每個座位都還是自己保留、未到期、未售出
+				for (const id of seats) {
+					const seat = current[id]
+					if (!isHoldActive(seat, now) || seat.selectedBy !== currentUser.uid) {
+						throw new Error(`座位 ${id} 的保留已到期或已被他人選走，請重新選位`)
+					}
+				}
+
+				const updates = {}
+				seats.forEach(id => {
+					updates[`seats.${id}.status`] = "sold"
+					updates[`seats.${id}.holdExpiresAt`] = null
+				})
+				tx.update(showtimeRef, updates)
+
+				// 同一個 transaction 裡建立訂單：座位改成已售出和訂單成立，要嘛一起成功，要嘛一起失敗
+				tx.set(orderRef, {
+					userId: currentUser.uid,
+					showtimeId, cinema, movie, date, showings, paymentMethod, seats,
+					createdAt: serverTimestamp(),
+				})
+			})
+			setIsBooked(true)
+		} catch (err) {
+			setIsPaying(false)
+			alert(err.message)
+			navigate(-1)
+		}
+	}
 
 	return (
 		<div className="order-summary-page">
@@ -29,10 +78,10 @@ export default function OrderSummaryPage() {
 
 			<button
 				className="confirm-button"
-				onClick={() => setIsBooked(true)}
-				disabled={isBooked}
+				onClick={handlePay}
+				disabled={isBooked || isPaying}
 			>
-				確認訂票
+				確認付款
 			</button>
 
 			{isBooked && (

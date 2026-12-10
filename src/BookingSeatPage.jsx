@@ -3,8 +3,8 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { doc, onSnapshot, runTransaction, Timestamp } from "firebase/firestore"
 import { db } from './firebase'
 import { useAuth } from './AuthContext'
+import { isHoldActive, HOLD_MINUTES } from './seatUtils'
 
-const HOLD_MINUTES = 5
 
 const SEAT_ROWS = [
   ["A1", "A2", "A3", "A4", "A5"],
@@ -27,11 +27,6 @@ function createDefaultSeats() {
   return seats
 }
 
-function isHoldActive(seat,now){
-  return seat.status === "selected"
-    && seat.holdExpiresAt
-    && seat.holdExpiresAt.toMillis() > now
-}
 
 export default function BookingSeatPage() {
 
@@ -124,7 +119,7 @@ export default function BookingSeatPage() {
     }
     // 之後：改成在訂單頁用 transaction 確認付款並建立訂單
     navigate("/order-summary", {
-      state: { cinema, movie, date, showings, paymentMethod, seats: selectedSeats }
+      state: { cinema, movie, date, showings, paymentMethod, seats: selectedSeats,showtimeId }
     })
   }
 
