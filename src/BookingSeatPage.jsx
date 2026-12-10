@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { doc, onSnapshot, runTransaction, Timestamp } from "firebase/firestore"
 import { db } from './firebase'
@@ -36,9 +36,10 @@ export default function BookingSeatPage() {
   const { cinema, movie, date, showings, paymentMethod } = location.state || {}
   const showtimeId = `${cinema}_${movie}_${date}_${showings}`.replaceAll("/", "-")
   const [seats, setSeats] = useState({})
-
   const [now, setNow] = useState(Date.now())
-
+  // 記住這台裝置上一刻保留的座位
+  const mineRef = useRef([])
+  
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(timer)
@@ -61,6 +62,26 @@ export default function BookingSeatPage() {
     // 元件卸載時取消監聽，避免記憶體洩漏
     return () => unsubscribe()
   }, [showtimeId])
+
+  useEffect(() => {
+    const uid = currentUser?.uid
+    if (!uid) return
+
+    // 上一刻是我保留的座位，現在變成我買的 → 我在另一台裝置付款了
+    const paidByMe = mineRef.current.filter(
+      id => seats[id]?.status === "sold" && seats[id]?.selectedBy === uid
+    )
+    if (paidByMe.length > 0) {
+      navigate("/order-summary", {
+        state: { cinema, movie, date, showings, paymentMethod, seats: paidByMe, showtimeId, alreadyPaid: true }
+      })
+      return
+    }
+
+    mineRef.current = Object.entries(seats)
+      .filter(([id, seat]) => isHoldActive(seat, Date.now()) && seat.selectedBy === uid)
+      .map(([id]) => id)
+  }, [seats])
 
   const handleSeatClick = async (seatId) => {
     if (!currentUser) {
@@ -117,7 +138,7 @@ export default function BookingSeatPage() {
       alert("請至少選擇一個座位")
       return
     }
-    // 之後：改成在訂單頁用 transaction 確認付款並建立訂單
+    // 付款在訂單頁用 transaction 處理
     navigate("/order-summary", {
       state: { cinema, movie, date, showings, paymentMethod, seats: selectedSeats,showtimeId }
     })

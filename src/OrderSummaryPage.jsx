@@ -14,14 +14,15 @@ export default function OrderSummaryPage() {
 		showings,
 		paymentMethod,
 		seats = [],
-		showtimeId
+		showtimeId,
+		alreadyPaid
 	} = state || {}
 	const {currentUser} = useAuth()
 	const navigate = useNavigate()
-	const [isBooked, setIsBooked] = useState(false)
+	const [isBooked, setIsBooked] = useState(alreadyPaid ?? false)
+	const [isPaying, setIsPaying] = useState(false)
 
 	const paymentMethodText = paymentMethod === 'counter' ? '現場付款' : '線上付款'
-	const [isPaying, setIsPaying] = useState(false)
 	
 	const handlePay = async () => {
 		if (isPaying) return
