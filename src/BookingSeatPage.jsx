@@ -48,21 +48,22 @@ export default function BookingSeatPage() {
   useEffect(() => {
     const ref = doc(db, "showtimes", showtimeId)
 
-    // 這個場次還沒有座位資料時才建立，用 transaction 避免兩人同時建立互相覆蓋
-    runTransaction(db, async (tx) => {
-      const snap = await tx.get(ref)
-      if (!snap.exists()) tx.set(ref, { seats: createDefaultSeats() })
-    }).catch(err => console.error("建立座位資料失敗：", err))
+    // 只有登入的人才建立座位資料，沒登入時規則會擋下寫入
+    if (currentUser) {
+      runTransaction(db, async (tx) => {
+        const snap = await tx.get(ref)
+        if (!snap.exists()) tx.set(ref, { seats: createDefaultSeats() })
+      }).catch(err => console.error("建立座位資料失敗：", err))
+    }
 
-    // onSnapshot 即時監聽這個場次的座位，資料一變動就更新畫面
+    // 還沒有文件時，先用預設座位顯示
     const unsubscribe = onSnapshot(ref, (snap) => {
-      if (snap.exists()) setSeats(snap.data().seats)
+      setSeats(snap.exists() ? snap.data().seats : createDefaultSeats())
     })
 
     // 元件卸載時取消監聽，避免記憶體洩漏
     return () => unsubscribe()
-  }, [showtimeId])
-
+  }, [showtimeId, currentUser])
   useEffect(() => {
     const uid = currentUser?.uid
     if (!uid) return
@@ -143,6 +144,7 @@ export default function BookingSeatPage() {
       state: { cinema, movie, date, showings, paymentMethod, seats: selectedSeats,showtimeId }
     })
   }
+
 
   return (
     <div className="booking-seat-page">
