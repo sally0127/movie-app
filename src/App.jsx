@@ -10,10 +10,12 @@ import BookingSeatPage from './BookingSeatPage'
 import OrderSummaryPage from './OrderSummaryPage'
 import RegisterPage from  './RegisterPage'
 import LoginPage from './LoginPage'
+import BookingRecordsPage from './BookingRecordsPage'
 
 export default function App() {
   const location = useLocation();
-  const isBookingPage = location.pathname === "/booking" || location.pathname === "/seat" || location.pathname === "/booking-seat" || location.pathname === "/order-summary" || location.pathname === "/search-seats"
+  const isBookingPage = location.pathname === "/booking" || location.pathname === "/seat" || location.pathname === "/booking-seat" || location.pathname === "/order-summary" || location.pathname === "/search-seats" || location.pathname === "/booking-records"
+  
   return (
     <div>
       {isBookingPage ? <BookingNavbar /> : <Navbar />}
@@ -27,6 +29,7 @@ export default function App() {
         <Route path="/search-seats" element={<SearchSeatsPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/booking-records" element={<BookingRecordsPage />} />
       </Routes>
     </div>
   )

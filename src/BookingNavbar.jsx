@@ -13,11 +13,9 @@ export default function BookingNavbar() {
   }
   return (
     <nav className="BookingNavbar">
-      <div className="navbar-logo">HAPPYShow</div>
+      <Link to="/" className="navbar-logo">CineBook</Link>
       <div className="bookingnavbar-links">
        <Link to="/booking-records">訂票紀錄</Link>
-       <Link to="/online-recharge">線上儲值</Link>
-       <Link to="/member-services">會員服務</Link>
        <Link to="/instructions">操作說明</Link>
         {currentUser ? (
           <>
