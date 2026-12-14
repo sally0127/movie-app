@@ -1,9 +1,9 @@
 import { useLocation, useNavigate } from 'react-router-dom'
-import { useState } from 'react'
+import { useState , useEffect} from 'react'
 import { doc, collection, runTransaction, serverTimestamp } from 'firebase/firestore'
 import { db } from './firebase'
 import { useAuth } from './AuthContext'
-import { isHoldActive } from './seatUtils'
+import { isHoldActive } from './seatUtils'	
 
 export default function OrderSummaryPage() {
 	const { state } = useLocation()
@@ -15,12 +15,23 @@ export default function OrderSummaryPage() {
 		paymentMethod,
 		seats = [],
 		showtimeId,
-		alreadyPaid
+		alreadyPaid,
+		holdExpiresAt
 	} = state || {}
 	const {currentUser} = useAuth()
 	const navigate = useNavigate()
 	const [isBooked, setIsBooked] = useState(alreadyPaid ?? false)
 	const [isPaying, setIsPaying] = useState(false)
+	const [now, setNow] = useState(Date.now())
+
+	useEffect(() => {
+		const timer = setInterval(() => setNow(Date.now()), 1000)
+		return () => clearInterval(timer)
+	}, [])
+
+	const secondsLeft = holdExpiresAt ? Math.max(0, Math.floor((holdExpiresAt - now) / 1000)) : 0
+	const isExpired = !isBooked && secondsLeft === 0
+	const countdown = `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, "0")}`
 
 	const paymentMethodText = paymentMethod === 'counter' ? '現場付款' : '線上付款'
 	
@@ -80,10 +91,18 @@ export default function OrderSummaryPage() {
 			<button
 				className="confirm-button"
 				onClick={handlePay}
-				disabled={isBooked || isPaying}
+				disabled={isBooked || isPaying || isExpired}
 			>
 				確認付款
 			</button>
+
+			{!isBooked && !isExpired && <p>請在 {countdown} 內完成付款</p>}
+			{isExpired && (
+				<>
+					<p>保留時間已到期，請重新選位</p>
+					<button className="confirm-button" onClick={() => navigate(-1)}>重新選位</button>
+				</>
+			)}
 
 			{isBooked && (
 				<div className="booking-complete">

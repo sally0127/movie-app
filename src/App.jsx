@@ -11,6 +11,8 @@ import OrderSummaryPage from './OrderSummaryPage'
 import RegisterPage from  './RegisterPage'
 import LoginPage from './LoginPage'
 import BookingRecordsPage from './BookingRecordsPage'
+import MoviesPage from './MoviesPage'
+import TheaterPage from './TheaterPage'
 
 export default function App() {
   const location = useLocation();
@@ -30,6 +32,8 @@ export default function App() {
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/booking-records" element={<BookingRecordsPage />} />
+        <Route path="/movies" element={<MoviesPage />} />
+        <Route path="/theater" element={<TheaterPage />} />
       </Routes>
     </div>
   )

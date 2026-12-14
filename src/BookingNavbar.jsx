@@ -16,7 +16,6 @@ export default function BookingNavbar() {
       <Link to="/" className="navbar-logo">CineBook</Link>
       <div className="bookingnavbar-links">
        <Link to="/booking-records">訂票紀錄</Link>
-       <Link to="/instructions">操作說明</Link>
         {currentUser ? (
           <>
             <span>{currentUser.email}</span>

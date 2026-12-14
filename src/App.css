@@ -633,3 +633,188 @@ section h2 {
   margin: 6px 0;
 }
 
+/* ===== 電影介紹下拉選單 ===== */
+.navbar {
+  position: relative;
+  /* 讓下拉選單以整條導覽列為基準展開 */
+}
+
+.navbar-links {
+  align-items: center;
+}
+
+.dropdown-panel {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background-color: #1a1a2e;
+  border-top: 1px solid #333;
+  padding: 20px 32px;
+  z-index: 100;
+}
+
+.dropdown-inner {
+  display: flex;
+  gap: 32px;
+}
+
+.dropdown-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 100px;
+}
+
+.dropdown-tabs a.active {
+  color: #ff6432;
+}
+
+.dropdown-posters {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+}
+
+.dropdown-posters a {
+  width: 120px;
+  flex-shrink: 0;
+}
+
+.dropdown-posters img {
+  width: 100%;
+  border-radius: 6px;
+}
+
+.dropdown-posters p {
+  font-size: 12px;
+  margin: 6px 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ===== 電影介紹頁 ===== */
+.movies-page {
+  color: white;
+  padding: 24px 32px;
+}
+
+.movies-tabs {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.movies-tabs button {
+  padding: 8px 20px;
+  background: transparent;
+  color: white;
+  border: 1px solid #555;
+  border-radius: 20px;
+  cursor: pointer;
+}
+
+.movies-tabs button.active {
+  background-color: #ff6432;
+  border-color: #ff6432;
+}
+
+@media (max-width: 768px) {
+  .dropdown-panel {
+    padding: 16px;
+  }
+
+  .dropdown-inner {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .dropdown-tabs {
+    flex-direction: row;
+  }
+
+  .dropdown-posters a {
+    width: 90px;
+  }
+}
+
+/* ===== 影城介紹頁 ===== */
+.theater-page {
+  color: white;
+  padding: 24px 32px;
+}
+
+.theater-note {
+  color: #aaaaaa;
+  margin-bottom: 24px;
+}
+
+.theater-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 24px;
+}
+
+.theater-card {
+  background-color: #1a1a1a;
+  border: 1px solid #333;
+  border-radius: 12px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.theater-card h2 {
+  font-size: 20px;
+  margin: 0 0 8px;
+}
+
+.theater-card p {
+  color: #cccccc;
+  margin: 0;
+}
+
+.theater-city {
+  align-self: flex-start;
+  background-color: #1a5276;
+  padding: 2px 10px;
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+.theater-showings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.theater-showings span {
+  border: 1px solid #555;
+  border-radius: 4px;
+  padding: 2px 8px;
+  font-size: 13px;
+}
+
+.theater-card button {
+  margin-top: auto;
+  background-color: #ff6432;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 20px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.theater-card button:hover {
+  background-color: #e5501a;
+}
+
+@media (max-width: 768px) {
+  .theater-page {
+    padding: 16px;
+  }
+}

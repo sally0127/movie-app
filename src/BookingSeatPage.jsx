@@ -119,7 +119,7 @@ export default function BookingSeatPage() {
     }
     // 付款在訂單頁用 transaction 處理
     navigate("/order-summary", {
-      state: { cinema, movie, date, showings, paymentMethod, seats: selectedSeats,showtimeId }
+      state: { cinema, movie, date, showings, paymentMethod, seats: selectedSeats, showtimeId, holdExpiresAt: myExpiry }
     })
   }
 

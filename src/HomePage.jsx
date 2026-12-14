@@ -2,11 +2,14 @@ import { useState } from "react";
 import { useEffect } from "react";
 import "./App.css";
 import { Link } from 'react-router-dom'
-import { useNavigate } from 'react-router-dom'
-import { CITIES, DATES, TIME_SLOTS, PEOPLE_OPTIONS } from './scheduleData'
-const API_KEY = import.meta.env.VITE_API_KEY;;
+import { useNavigate, useLocation } from 'react-router-dom'
+import { CINEMAS, CITIES, DATES, SHOWINGS, TIME_SLOTS, PEOPLE_OPTIONS } from './scheduleData'
+import MovieCard from './MovieCard'
+
+const API_KEY = import.meta.env.VITE_API_KEY;
 
 export default function HomePage() {
+  const location = useLocation()
   const [query, setQuery] = useState("");
   const [movies, setMovies] = useState([]);         // 搜尋結果（保留）
   const [categories, setCategories] = useState({}); // 新增：首頁四個分類
@@ -15,14 +18,16 @@ export default function HomePage() {
   const [selectedMovie, setSelectedMovie] = useState("")
   const [date, setDate] = useState("")
   const [showings, setShowings] = useState("")
-  const [city, setCity] = useState("")
+  // 從影城介紹頁過來時，直接打開快搜空位並帶入地區
+  const [city, setCity] = useState(location.state?.searchCity ?? "")
   const [people, setPeople] = useState("")
   const [startTime, setStartTime] = useState("")
   const [endTime, setEndTime] = useState("")
   // 快搜空位用自己的影片和日期，跟快速訂票互不影響
   const [searchMovie, setSearchMovie] = useState("")
   const [searchDate, setSearchDate] = useState("")
-  const [activeTab, setActiveTab] = useState("booking") //紀錄目前哪個tab被點擊
+  // 從影城介紹頁過來時，直接打開快搜空位並帶入地區
+  const [activeTab, setActiveTab] = useState(location.state?.searchCity ? "search" : "booking")
   const navigate = useNavigate()
   const [error, setError] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -55,23 +60,24 @@ export default function HomePage() {
         });
     } else {
       const timer = setTimeout(() => {
-        //API開始呼叫前 → true
+        // API 開始呼叫前 → true
         setLoading(true)
         // 呼叫搜尋 API
         fetch(`https://api.themoviedb.org/3/search/movie?query=${query}&api_key=${API_KEY}`)
           .then(r => r.json())
           .then(data => {
             setMovies(data.results)
-            setLoading(false)  //API完成 → false})
-              .catch(error => {
-                console.error("搜尋電影時發生錯誤:", error);
-                setError(true);
-                setLoading(false)  //API失敗也要 → false
-              });
-          }, 500); // 設定錯誤狀態
+            setLoading(false) // API 完成 → false
+          })
+          .catch(error => {
+            console.error("搜尋電影時發生錯誤:", error)
+            setError(true)
+            setLoading(false) // API 失敗也要 → false
+          })
+      }, 500) // 停止輸入 0.5 秒後才搜尋
 
-        return () => clearTimeout(timer);
-      })
+      // 輸入下一個字時，取消上一次還沒送出的搜尋
+      return () => clearTimeout(timer)
     }
   }, [query]);
 
@@ -176,9 +182,7 @@ export default function HomePage() {
                 <div>
                   <select value={cinema} onChange={e => setCinema(e.target.value)}>
                     <option value="">請選擇影城</option>
-                    <option value="台北信義威秀影城">台北信義威秀影城</option>
-                    <option value="台中大遠百威秀影城">台中大遠百威秀影城</option>
-                    <option value="高雄大遠百威秀影城">高雄大遠百威秀影城</option>
+                    {CINEMAS.map(c => <option key={c.name} value={c.name}>{c.name}</option>)}
                   </select>
                   <select value={selectedMovie} onChange={e => setSelectedMovie(e.target.value)}>
                     <option value="">請選擇影片</option>
@@ -188,15 +192,11 @@ export default function HomePage() {
                   </select>
                   <select value={date} onChange={e => setDate(e.target.value)}>
                     <option value="">請選擇日期</option>
-                    <option value="2026-05-23">2026/05/23</option>
-                    <option value="2026-05-24">2026/05/24</option>
-                    <option value="2026-05-25">2026/05/25</option>
+                    {DATES.map(d => <option key={d} value={d}>{d.replaceAll("-", "/")}</option>)}
                   </select>
                   <select value={showings} onChange={e => setShowings(e.target.value)}>
                     <option value="">請選擇場次</option>
-                    <option value="10:00">10:00</option>
-                    <option value="14:00">14:00</option>
-                    <option value="18:00">18:00</option>
+                    {SHOWINGS.map(t => <option key={t} value={t}>{t}</option>)}
                   </select>
                   <div className="booking-buttons">
                     <button onClick={handleBooking} className="btn">前往訂票</button>
@@ -259,20 +259,7 @@ export default function HomePage() {
               <h2>熱門電影</h2>
               <ul className="movie-grid">
                 {categories.popular?.map(movie => (
-                  <li key={movie.id} className="movie-card">
-                    <Link to={`/movie/${movie.id}`}>
-                      <img src={`https://image.tmdb.org/t/p/w500${movie.poster_path}`} />
-                      <div>
-                        <p className="title">{movie.title}</p>
-                        <p className="overview">{movie.overview}</p>
-                        <div className="meta">
-                          <span>{movie.release_date}</span>
-                          <span> · </span>
-                          <span>⭐ {movie.vote_average}</span>
-                        </div>
-                      </div>
-                    </Link>
-                  </li>
+                  <MovieCard key={movie.id} movie={movie} />
                 ))}
               </ul>
             </section>
@@ -280,20 +267,7 @@ export default function HomePage() {
               <h2>正在上映</h2>
               <ul className="movie-grid">
                 {categories.nowPlaying?.map(movie => (
-                  <li key={movie.id} className="movie-card">
-                    <Link to={`/movie/${movie.id}`}>
-                      <img src={`https://image.tmdb.org/t/p/w500${movie.poster_path}`} />
-                      <div>
-                        <p className="title">{movie.title}</p>
-                        <p className="overview">{movie.overview}</p>
-                        <div className="meta">
-                          <span>{movie.release_date}</span>
-                          <span> · </span>
-                          <span>⭐ {movie.vote_average}</span>
-                        </div>
-                      </div>
-                    </Link>
-                  </li>
+                  <MovieCard key={movie.id} movie={movie} />
                 ))}
               </ul>
             </section>
@@ -301,20 +275,7 @@ export default function HomePage() {
               <h2>即將上映</h2>
               <ul className="movie-grid">
                 {categories.upcoming?.map(movie => (
-                  <li key={movie.id} className="movie-card">
-                    <Link to={`/movie/${movie.id}`}>
-                      <img src={`https://image.tmdb.org/t/p/w500${movie.poster_path}`} />
-                      <div>
-                        <p className="title">{movie.title}</p>
-                        <p className="overview">{movie.overview}</p>
-                        <div className="meta">
-                          <span>{movie.release_date}</span>
-                          <span> · </span>
-                          <span>⭐ {movie.vote_average}</span>
-                        </div>
-                      </div>
-                    </Link>
-                  </li>
+                  <MovieCard key={movie.id} movie={movie} />
                 ))}
               </ul>
             </section>
@@ -322,20 +283,7 @@ export default function HomePage() {
               <h2>高評分電影</h2>
               <ul className="movie-grid">
                 {categories.topRated?.map(movie => (
-                  <li key={movie.id} className="movie-card">
-                    <Link to={`/movie/${movie.id}`}>
-                      <img src={`https://image.tmdb.org/t/p/w500${movie.poster_path}`} />
-                      <div>
-                        <p className="title">{movie.title}</p>
-                        <p className="overview">{movie.overview}</p>
-                        <div className="meta">
-                          <span>{movie.release_date}</span>
-                          <span> · </span>
-                          <span>⭐ {movie.vote_average}</span>
-                        </div>
-                      </div>
-                    </Link>
-                  </li>
+                  <MovieCard key={movie.id} movie={movie} />
                 ))}
               </ul>
             </section>
@@ -353,20 +301,7 @@ export default function HomePage() {
               ) : (
                 <ul className="movie-grid">
                   {movies.map(movie => (
-                    <li key={movie.id} className="movie-card">
-                      <Link to={`/movie/${movie.id}`}>
-                        <img src={`https://image.tmdb.org/t/p/w500${movie.poster_path}`} />
-                        <div>
-                          <p className="title">{movie.title}</p>
-                          <p className="overview">{movie.overview}</p>
-                          <div className="meta">
-                            <span>{movie.release_date}</span>
-                            <span> · </span>
-                            <span>⭐ {movie.vote_average}</span>
-                          </div>
-                        </div>
-                      </Link>
-                    </li>
+                    <MovieCard key={movie.id} movie={movie} />
                   ))}
                 </ul>
               )}

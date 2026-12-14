@@ -2,6 +2,7 @@ import {Link,useNavigate} from 'react-router-dom'
 import {getAuth,signOut} from 'firebase/auth'
 import { app } from './firebase';
 import { useAuth } from './AuthContext';
+import MoviesDropdown from './MoviesDropdown'
 
 export default function Navbar() {
   const {currentUser} = useAuth();
@@ -17,7 +18,7 @@ export default function Navbar() {
       <div className="navbar-links">
        <Link to="/">首頁</Link>
        <Link to="/theater">影城介紹</Link>
-       <Link to="/movies">電影介紹</Link>
+       <MoviesDropdown />
        {currentUser ? (
         <>
         <span>{currentUser.email}</span>
