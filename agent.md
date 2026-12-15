@@ -1,4 +1,4 @@
-## Moive App - Agent Guidelines
+## CineBook App - Agent Guidelines
 
 ## 專案描述
 
@@ -104,7 +104,7 @@ seats: {
 
 - 四大分類 : 用Promise.all同時呼叫四個TMDB API
 
-- 及時搜尋 : 含debounce 500ms防抖優化
+- 即時搜尋 : 含debounce 500ms防抖優化
 
 - empty state /error state/loading state處理
 
@@ -139,7 +139,7 @@ seats: {
   - 自己保留中且未到期：取消選位，不延長保留時間
   - 其他（可選，或保留已到期）：保留給自己，holdExpiresAt 設為 HOLD_MINUTES（5 分鐘）後
 - 到期釋放採 lazy expiry：不另外寫入釋放，由畫面依 isHoldActive() 顯示，下一個人選位時由 transaction 判斷是否過期
--畫面每秒更新時間，計算座位狀態與倒數
+- 畫面每秒更新時間，計算座位狀態與倒數
 - 多裝置：用 mineRef 記錄自己保留的座位，發現這些座位變成自己買的已售出時，自動跳到訂單完成頁 
 
 ### 付款(OrderSummaryPage,order-summary)
@@ -148,7 +148,12 @@ seats: {
 - 付款時用 runTransaction 確認每個座位都是自己保留且未到期，才一起改成已售出並建立訂單；任一座位不符合就整筆失敗，回到選位頁
 - isPaying 防止重複點擊
 
-### 查詢座位(SearchSeatsPage,search-seats)
+### 查詢座位(SeatPage,seat)
+
+- 只讀不寫，不能選位，沒登入也能看
+- 已售出，或保留中且未到期，都顯示為不可選
+
+### 快搜空位(SearchSeatsPage,search-seats)
 
 - 依地區找出影城，再找出時段內的場次
 - 用 getDoc 逐一讀取場次文件，計算空位數，只留下空位數不少於人數的場次
@@ -165,34 +170,15 @@ seats: {
 - movieApi.js：第一次載入後快取結果，失敗時清掉快取以便重試
 - TheaterPage(/theater)：列出影城、座位數與場次，可帶入地區跳到首頁快搜空位
 
-### 已知限制
+## 已知限制
 
 - 到期時間由前端時間計算，使用者電腦時間不準時會影響判斷；第二版改由後端以伺服器時間判斷
 - transaction 在瀏覽器執行，Security Rules 只檢查是否登入，無法驗證座位狀態的轉換是否合法；第二版把選位與付款移到後端
 - 快搜空位需要逐一讀取每個場次文件，場次變多時請求數會跟著增加；第二版改為後端一次 SQL 查詢
 
-### 注意
+## 注意
 
 - TMDB API 需要 api_key 參數
 - 圖片網址格式：https://image.tmdb.org/t/p/w500{poster_path}
 - firebaseConfig 寫在 firebase.js（apiKey 本身可公開，資料安全靠 Security Rules）
 
-
-
-
-
-### 導覽列
-
-- 用useLocation判斷目前頁面
-
-- 用三元運算子切換Navbar/BookingNavbar
-
-- Navbar依登入狀態切換登入/註冊與登出
-
-## 注意
-
-- TMDB API 需要 api_key 參數
-
-- 圖片網址格式：https://image.tmdb.org/t/p/w500{poster_path}
-
-- Firebase 的 firebaseConfig 目前直接寫在 firebase.js（apiKey 本身可公開，資料安全靠 Security Rules），之後可改用環境變數統一管理
