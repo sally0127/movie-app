@@ -1,4 +1,3 @@
-// 座位相關的共用設定與判斷，選位頁、查詢座位頁、訂單頁都用同一套
 
 export const HOLD_MINUTES = 5
 

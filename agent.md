@@ -2,7 +2,7 @@
 
 ## 專案描述
 
-一個使用React開發的電影探索應用，串接TMDB API顯示真實電影資料，主要參考威秀官網設計。
+使用 React 開發的電影訂票網站，串接 TMDB API 顯示真實電影資料。涵蓋會員登入、選片、選場次、選位到模擬付款的完整流程，重點處理多人同時選位的資料一致性：座位不重複售出、未付款自動釋放、多裝置畫面即時同步。
 
 ## 使用技術
 
@@ -21,30 +21,38 @@
 ## 檔案結構
 
 ```
-my-movie-app/
+movie-app/
 ├── public/
 ├── src/
-│   ├── App.jsx
+│   ├── main.jsx               # AuthProvider 包住整個 App
+│   ├── App.jsx                # 路由、依頁面切換 Navbar / BookingNavbar
 │   ├── App.css
 │   ├── index.css
+│   ├── firebase.js            # Firebase 初始化
+│   ├── AuthContext.jsx        # 全站登入狀態
+│   ├── seatUtils.js           # 座位共用設定與判斷
+│   ├── scheduleData.js        # 影城、日期、場次等固定資料
+│   ├── movieApi.js            # 電影介紹用的 TMDB 資料（含快取）
+│   ├── Navbar.jsx
+│   ├── BookingNavbar.jsx
+│   ├── MoviesDropdown.jsx     # 導覽列「電影介紹」下拉選單
+│   ├── MovieCard.jsx          # 共用電影卡片
 │   ├── HomePage.jsx
-│   ├── main.jsx
-│   └── MovieDetailPage.jsx
-│   └── BookingPage.jsx
-│   └── SeatPage.jsx
-│   └── BookingSeatPage.jsx
-│   └── OrderSummaryPage.jsx
-│   └── SearchSeatsPage.jsx
-│   └── Navbar.jsx
-│   └── BookingNavbar.jsx
-│   └── RegisterPage.jsx
+│   ├── MovieDetailPage.jsx
+│   ├── MoviesPage.jsx
+│   ├── TheaterPage.jsx
+│   ├── BookingPage.jsx
+│   ├── BookingSeatPage.jsx
+│   ├── OrderSummaryPage.jsx
+│   ├── BookingRecordsPage.jsx
+│   ├── SeatPage.jsx
+│   ├── SearchSeatsPage.jsx
+│   ├── RegisterPage.jsx
 │   └── LoginPage.jsx
-│   └── AuthContext.jsx
-│   └── firebase.js
-
-├── .env
+├── .env                       # 不進版控
 ├── .gitignore
 ├── agent.md
+├── README.md
 ├── index.html
 ├── package.json
 └── vite.config.js
@@ -52,15 +60,41 @@ my-movie-app/
 
 ## 開發規則
 
--使用 fetch 串接 API，不使用 axios
+- 使用 fetch 串接 API，不使用 axios
+- TMDB 請求使用 .then() 搭配 .catch() 錯誤處理；Firebase 操作使用 async/await 搭配 try...catch
+- TMDB API Key 存在環境變數 VITE_API_KEY，.env 不進版控
+- 使用原生 CSS，不使用 CSS framework
+- 元件命名使用 PascalCase
+- 座位規則、影城與場次資料只寫在 seatUtils.js、scheduleData.js，各頁面 import 使用，不重複定義
+- 座位狀態的讀取、判斷、寫入必須在同一個 runTransaction 裡完成，不用 setDoc 覆蓋整份座位資料
+- 註解只寫「為什麼這樣做」，不寫程式本身已經看得出來的事
 
--使用.then()處理非同步，加上.catch()錯誤處理(Firebase操作使用async/await + try...catch)
+## 資料結構(Firestore)
 
--TMDB API Key 存在環境變數 VITE_API_KEY
+### showtimes/{showtimeId}
 
--使用原生CSS，不使用CSS framework
+- showtimeId：影城_電影_日期_場次，"/" 換成 "-"
+- 每個場次一份文件，不同場次互不影響
+- seats：以座位編號為 key 的物件
+```
+seats: {
+  A1: { status: "available" | "selected" | "sold", selectedBy: uid | null, holdExpiresAt: Timestamp | null },
+  ...
+}
 
--元件命名使用PascalCase
+```
+- 文件不存在代表還沒人選過位，用 createDefaultSeats() 的預設座位顯示；登入者進入選位頁時才建立文件
+
+### orders/{orderId}
+
+- userId、showtimeId、cinema、movie、date、showings、paymentMethod、seats、createdAt（serverTimestamp）
+- 付款成功時，在同一個 transaction 裡和座位改成已售出一起寫入
+
+### Security Rules
+
+- showtimes：所有人可讀，登入者可寫
+- orders：只能建立 userId 是自己的訂單，只能讀取自己的訂單
+- 規則不是篩選器，查詢訂單時一定要加 where("userId", "==", uid)
 
 ## 功能說明
 
@@ -74,25 +108,15 @@ my-movie-app/
 
 -empty state /error state/loading state處理
 
--快速訂票&快搜空位表單(Controlled Components)
+-快速訂票：影城、日期、場次選項讀取 scheduleData.js
 
--最新公告列表(假資料)
+-快搜空位：地區 → 影片 → 日期連動選單，上層改變時清空下層；從影城介紹頁帶入地區時，直接打開快搜空位
 
 ### 會員登入
 
--使用Firebase Authentication(Email/密碼登入)
-
--AuthContext.jsx :用 Context 管理全站登入狀態，onAuthStateChanged 監聽登入狀態變化，其他頁面透過 useAuth() 取得 currentUser（含 uid、email）
-
--main.jsx : 用 AuthProvider 包住整個 App，確保所有頁面都能讀到登入狀態
-
--RegisterPage(/register)：createUserWithEmailAndPassword 註冊，失敗時顯示錯誤訊息
-
--LoginPage(/login)：signInWithEmailAndPassword 登入，成功後導回首頁
-
--Navbar：依 currentUser 切換顯示（未登入顯示登入/註冊連結，已登入顯示 Email 與登出按鈕），登出使用 signOut
-
--尚未完成：表單驗證與中文錯誤訊息、路由保護
+- AuthContext.jsx：onAuthStateChanged 監聽登入狀態，各頁面透過 useAuth() 取得 currentUser
+- RegisterPage(/register)、LoginPage(/login)：Email / 密碼註冊與登入
+- Navbar、BookingNavbar：依登入狀態切換登入、註冊或 Email、登出
 
 ### 訂票流程
 
@@ -100,39 +124,61 @@ my-movie-app/
 
 -用useNavigate傳資料到下一頁，用useLocation接收資料
 
--付款方式用radio button選擇（線上付款/現場付款）
+-付款為模擬付款，不會實際付款
 
 -選完座位後導向訂單摘要頁，顯示完整訂單明細，確認後才算真正訂票完成
 
 
-### 座位選擇
+### 選位(BookingSeatPage,booking-seat)
 
--用2d array存座位資料（結構為[{row: [...]}, {row: [...]}, ...]，因 Firestore 不支援巢狀陣列而調整），用兩層map()渲染座位圖
+- onSnapshot 監聽場次文件，別人選位後不用重新整理就會更新
+- 沒登入也能看座位，點座位時提示先登入並導向 /login
+- 點座位時用 runTransaction 讀取、檢查、寫入：
+  - 已售出：拒絕，顯示「此座位已售出」
+  - 別人保留中且未到期：拒絕，顯示「此座位保留中」
+  - 自己保留中且未到期：取消選位，不延長保留時間
+  - 其他（可選，或保留已到期）：保留給自己，holdExpiresAt 設為 HOLD_MINUTES（5 分鐘）後
+- 到期釋放採 lazy expiry：不另外寫入釋放，由畫面依 isHoldActive() 顯示，下一個人選位時由 transaction 判斷是否過期
+-畫面每秒更新時間，計算座位狀態與倒數
+- 多裝置：用 mineRef 記錄自己保留的座位，發現這些座位變成自己買的已售出時，自動跳到訂單完成頁 
 
--BookingSeatPage(/booking-seat):唯一可點選座位的頁面，給「前往訂票」完整流程使用
+### 付款(OrderSummaryPage,order-summary)
 
-  -用flatMap()+filter()算出已選座位清單
+- 顯示保留倒數，到期後停用付款按鈕並提供重新選位
+- 付款時用 runTransaction 確認每個座位都是自己保留且未到期，才一起改成已售出並建立訂單；任一座位不符合就整筆失敗，回到選位頁
+- isPaying 防止重複點擊
 
-  -確認訂票按鈕，按下後用runTransaction讀取最新座位資料並將自己選中的座位標記為sold(selectedBy保留，紀錄是誰買的)，寫入成功後才導向訂單摘要頁
+### 查詢座位(SearchSeatsPage,search-seats)
 
-  -座位跨使用者連動:透過Firebase Firestore的onSnapshot即時監聽座位文件，已驗證多人連動核心機制可運作（開兩個瀏覽器分頁測試，一邊點選座位，另一邊會即時同步更新，不需重新整理）
+- 依地區找出影城，再找出時段內的場次
+- 用 getDoc 逐一讀取場次文件，計算空位數，只留下空位數不少於人數的場次
+- 結果依影城分組，點場次直接進入訂票
 
-  -座位歸屬：已登入使用者選座位時，selectedBy 寫入 currentUser.uid，自己選的顯示綠色（selected），別人選的顯示紅色（沿用 sold 樣式）且不可點選，未登入點擊座位會提示並導向 /login。
+### 訂票紀錄(BookingRecordsPage,booking-records)
 
-  -座位釋放機制:
+- 查詢目前使用者的訂單，在前端依 createdAt 排序（用 orderBy 需另外建立索引）
 
-    -使用者選了座位但未確認訂票就離開頁面時，用useEffect(依賴currentUser?.uid)的清理函式，透過runTransaction釋放該使用者選中、還沒確認的座位(改回available，selectedBy:null)
+### 電影介紹、影城介紹
 
-    -登出時，Navbar.jsx 的 handleLogout 在呼叫 signOut 之前，先用同樣的方式釋放座位（雙重保護，兩邊都會釋放，不會互相衝突或重複出錯）
+- MoviesPage(/movies)：熱售中、即將上映兩個分頁，分頁記在網址（?tab=upcoming）
+- MoviesDropdown：電腦滑鼠移上去展開、移開延遲 300ms 收起；手機第一次點展開、再點進入頁面
+- movieApi.js：第一次載入後快取結果，失敗時清掉快取以便重試
+- TheaterPage(/theater)：列出影城、座位數與場次，可帶入地區跳到首頁快搜空位
 
-    -用bookingConfirmedRef(useRef)標記是否已確認訂票，避免訂票成功、座位變sold後，離開頁面時又被清理函式誤釋放
+### 已知限制
 
--SeatPage(/seat):純顯示，不可點選，給快速訂票tab的「搜尋空位」查詢用
+- 到期時間由前端時間計算，使用者電腦時間不準時會影響判斷；第二版改由後端以伺服器時間判斷
+- transaction 在瀏覽器執行，Security Rules 只檢查是否登入，無法驗證座位狀態的轉換是否合法；第二版把選位與付款移到後端
+- 快搜空位需要逐一讀取每個場次文件，場次變多時請求數會跟著增加；第二版改為後端一次 SQL 查詢
 
--已知限制:
-  1. Firestore Security Rules 目前為測試模式，尚未設定正式的讀寫權限規則
+### 注意
 
-  2. 多人同時搶同一座位的情境已用runTransaction處理(讀取、判斷、寫入綁成不可分割的操作，避免原本setDoc寫入時後者覆蓋前者的問題)
+- TMDB API 需要 api_key 參數
+- 圖片網址格式：https://image.tmdb.org/t/p/w500{poster_path}
+- firebaseConfig 寫在 firebase.js（apiKey 本身可公開，資料安全靠 Security Rules）
+
+
+
 
 
 ### 導覽列

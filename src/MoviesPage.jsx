@@ -3,7 +3,6 @@ import { useSearchParams } from 'react-router-dom'
 import MovieCard from './MovieCard'
 import { MOVIE_TABS, fetchMovieLists } from './movieApi'
 
-// 電影介紹：分成熱售中、即將上映兩類
 // 分頁記在網址上（/movies?tab=upcoming），下拉選單才能直接連到指定分頁
 export default function MoviesPage() {
 

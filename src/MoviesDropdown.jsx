@@ -4,10 +4,6 @@ import { MOVIE_TABS, fetchMovieLists } from './movieApi'
 
 // 滑鼠移開後等多久才收起（毫秒）
 const CLOSE_DELAY = 300
-
-// 導覽列的「電影介紹」
-// 電腦：滑鼠移上去原地展開，點下去進入電影介紹頁
-// 手機：第一次點展開，再點一次才進入電影介紹頁；點選單外面收起
 export default function MoviesDropdown() {
 
   const [open, setOpen] = useState(false)
@@ -20,9 +16,8 @@ export default function MoviesDropdown() {
   const cancelClose = () => clearTimeout(closeTimerRef.current)
 
   const handleOpen = () => {
-    cancelClose() // 移出去又移回來，取消還沒執行的收起
+    cancelClose() 
     setOpen(true)
-    // 第一次打開時才抓資料，之後用 movieApi 記住的結果
     if (!movies) {
       fetchMovieLists()
         .then(setMovies)
@@ -35,10 +30,9 @@ export default function MoviesDropdown() {
     setOpen(false)
   }
 
-  // 元件移除時清掉計時器
+
   useEffect(() => cancelClose, [])
 
-  // 手機點選單外面時收起
   useEffect(() => {
     if (!open) return
     const handleOutside = (e) => {
@@ -85,7 +79,6 @@ export default function MoviesDropdown() {
       {open && (
         <div className="dropdown-panel">
           <div className="dropdown-inner">
-            {/* 左邊：分類，滑過切換右邊的海報，點下去進入對應分頁 */}
             <div className="dropdown-tabs">
               {MOVIE_TABS.map(tab => (
                 <Link
@@ -99,7 +92,6 @@ export default function MoviesDropdown() {
               ))}
             </div>
 
-            {/* 右邊：前 5 部電影的海報，點下去進入該電影的介紹頁 */}
             <div className="dropdown-posters">
               {!movies && <p>載入中⋯</p>}
               {movies?.[hoveredTab]?.slice(0, 5).map(movie => (

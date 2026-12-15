@@ -4,7 +4,6 @@ import { collection, query, where, getDocs } from 'firebase/firestore'
 import { db } from './firebase'
 import { useAuth } from './AuthContext'
 
-// 訂票紀錄：讀取付款時寫入 orders 的訂單，只顯示目前使用者自己的
 export default function BookingRecordsPage() {
 
   const navigate = useNavigate()

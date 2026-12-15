@@ -4,7 +4,6 @@ import { doc, onSnapshot } from 'firebase/firestore'
 import { db } from './firebase'
 import { SEAT_ROWS, createDefaultSeats, isHoldActive } from './seatUtils'
 
-// 查詢座位：只顯示座位狀態，不能選位，沒登入也能看
 export default function SeatPage() {
 
   const location = useLocation()

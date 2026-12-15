@@ -2,13 +2,10 @@ import { useNavigate } from 'react-router-dom'
 import { CINEMAS, DATES, SHOWINGS } from './scheduleData'
 import { SEAT_ROWS } from './seatUtils'
 
-// 影城介紹：影城、座位數、場次都讀共用資料，改 scheduleData 這頁就跟著變
 export default function TheaterPage() {
 
   const navigate = useNavigate()
   const seatCount = SEAT_ROWS.flat().length
-
-  // 帶著地區回首頁，直接打開快搜空位
   const handleSearch = (city) => {
     navigate("/", { state: { searchCity: city } })
   }

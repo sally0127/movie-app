@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 
-// 電影卡片：首頁和電影介紹頁共用，點擊進入電影詳細頁
+
 export default function MovieCard({ movie }) {
   return (
     <li className="movie-card">
