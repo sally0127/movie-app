@@ -6,17 +6,17 @@
 
 ## 使用技術
 
--React
+- React
 
--React Router
+- React Router
 
--Vite
+- Vite
 
--TMDB API
+- TMDB API
 
--CSS
+- CSS
 
--Firebase(Firestore、Authentication)
+- Firebase(Firestore、Authentication)
 
 ## 檔案結構
 
@@ -100,17 +100,17 @@ seats: {
 
 ### 首頁
 
--輪播Banner : 用setInterval每3秒切換熱門電影
+- 輪播Banner : 用setInterval每3秒切換熱門電影
 
--四大分類 : 用Promise.all同時呼叫四個TMDB API
+- 四大分類 : 用Promise.all同時呼叫四個TMDB API
 
--及時搜尋 : 含debounce 500ms防抖優化
+- 及時搜尋 : 含debounce 500ms防抖優化
 
--empty state /error state/loading state處理
+- empty state /error state/loading state處理
 
--快速訂票：影城、日期、場次選項讀取 scheduleData.js
+- 快速訂票：影城、日期、場次選項讀取 scheduleData.js
 
--快搜空位：地區 → 影片 → 日期連動選單，上層改變時清空下層；從影城介紹頁帶入地區時，直接打開快搜空位
+- 快搜空位：地區 → 影片 → 日期連動選單，上層改變時清空下層；從影城介紹頁帶入地區時，直接打開快搜空位
 
 ### 會員登入
 
@@ -120,13 +120,13 @@ seats: {
 
 ### 訂票流程
 
--流程:HomePage(選影城/電影/日期/場次)→ BookingPage(選付款方式)→ BookingSeatPage(選座位)→ OrderSummaryPage(訂單摘要)→ 訂票完成
+- 流程:HomePage(選影城/電影/日期/場次)→ BookingPage(選付款方式)→ BookingSeatPage(選座位)→ OrderSummaryPage(訂單摘要)→ 訂票完成
 
--用useNavigate傳資料到下一頁，用useLocation接收資料
+- 用useNavigate傳資料到下一頁，用useLocation接收資料
 
--付款為模擬付款，不會實際付款
+- 付款為模擬付款，不會實際付款
 
--選完座位後導向訂單摘要頁，顯示完整訂單明細，確認後才算真正訂票完成
+- 選完座位後導向訂單摘要頁，顯示完整訂單明細，確認後才算真正訂票完成
 
 
 ### 選位(BookingSeatPage,booking-seat)
@@ -183,16 +183,16 @@ seats: {
 
 ### 導覽列
 
--用useLocation判斷目前頁面
+- 用useLocation判斷目前頁面
 
--用三元運算子切換Navbar/BookingNavbar
+- 用三元運算子切換Navbar/BookingNavbar
 
--Navbar依登入狀態切換登入/註冊與登出
+- Navbar依登入狀態切換登入/註冊與登出
 
 ## 注意
 
--TMDB API 需要 api_key 參數
+- TMDB API 需要 api_key 參數
 
--圖片網址格式：https://image.tmdb.org/t/p/w500{poster_path}
+- 圖片網址格式：https://image.tmdb.org/t/p/w500{poster_path}
 
--Firebase 的 firebaseConfig 目前直接寫在 firebase.js（apiKey 本身可公開，資料安全靠 Security Rules），之後可改用環境變數統一管理
+- Firebase 的 firebaseConfig 目前直接寫在 firebase.js（apiKey 本身可公開，資料安全靠 Security Rules），之後可改用環境變數統一管理
