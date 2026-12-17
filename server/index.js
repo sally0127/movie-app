@@ -2,11 +2,13 @@ import express from 'express'
 import cors from 'cors'
 import 'dotenv/config'
 import { pool } from './db.js'
+import showtimesRouter from './routes/showtimes.js'
 
 const app = express()
 
 app.use(cors({ origin: process.env.CLIENT_ORIGIN }))
 app.use(express.json())
+app.use('/api/showtimes', showtimesRouter)
 
 // 確認伺服器和資料庫都正常
 app.get('/api/health', async (req, res) => {
