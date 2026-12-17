@@ -1,6 +1,6 @@
 import express from 'express'
 import { pool } from '../db.js'
-import { SEAT_CODES, SOLD_AT_START } from '../seatConfig.js'
+import { SEAT_CODES, SOLD_AT_START, HOLD_MINUTES } from '../seatConfig.js'
 
 const router = express.Router()
 
@@ -107,6 +107,66 @@ router.get('/:id/seats', async (req, res) => {
   } catch (err) {
     console.error(err)
     res.status(500).json({ message: '查詢座位失敗' })
+  }
+})
+
+// 選位或取消選位：點自己保留中的座位是取消，其他可選的座位是保留
+// 第一版在瀏覽器用 transaction 判斷；這裡改由資料庫用有條件的 UPDATE 一句完成判斷和寫入
+// TODO：12/19 改成從 Firebase token 取得 userId，現在先由 body 傳入
+router.post('/:id/seats/:seatCode/toggle', async (req, res) => {
+  const showtimeId = Number(req.params.id)
+  const { seatCode } = req.params
+  const { userId } = req.body
+
+  if (!Number.isInteger(showtimeId) || !userId) {
+    return res.status(400).json({ message: '缺少必要資料' })
+  }
+
+  try {
+    // 1. 自己保留中且未到期：取消選位，不延長保留
+    const [released] = await pool.query(
+      `UPDATE seats
+       SET status = 'available', held_by = NULL, hold_expires_at = NULL
+       WHERE showtime_id = ? AND seat_code = ?
+         AND status = 'selected' AND held_by = ? AND hold_expires_at > NOW()`,
+      [showtimeId, seatCode, userId]
+    )
+    if (released.affectedRows === 1) {
+      return res.json({ action: 'released', seatCode })
+    }
+
+    // 2. 可選，或別人的保留已到期：保留給自己
+    // 兩個人同時搶時，資料庫會鎖住這一列，第二個人等第一個人寫完後重新檢查條件，就不再符合
+    const [held] = await pool.query(
+      `UPDATE seats
+       SET status = 'selected', held_by = ?, hold_expires_at = NOW() + INTERVAL ? MINUTE
+       WHERE showtime_id = ? AND seat_code = ?
+         AND (status = 'available' OR (status = 'selected' AND hold_expires_at <= NOW()))`,
+      [userId, HOLD_MINUTES, showtimeId, seatCode]
+    )
+    if (held.affectedRows === 1) {
+      const [[seat]] = await pool.query(
+        'SELECT hold_expires_at AS holdExpiresAt FROM seats WHERE showtime_id = ? AND seat_code = ?',
+        [showtimeId, seatCode]
+      )
+      return res.json({ action: 'held', seatCode, holdExpiresAt: seat.holdExpiresAt })
+    }
+
+    // 3. 兩個 UPDATE 都沒改到：查出原因回傳
+    const [[seat]] = await pool.query(
+      'SELECT status FROM seats WHERE showtime_id = ? AND seat_code = ?',
+      [showtimeId, seatCode]
+    )
+    if (!seat) {
+      return res.status(404).json({ message: '找不到這個座位' })
+    }
+    if (seat.status === 'sold') {
+      return res.status(409).json({ message: '此座位已售出' })
+    }
+    return res.status(409).json({ message: '此座位保留中' })
+  } catch (err) {
+    console.error(err)
+    res.status(500).json({ message: '選位失敗' })
   }
 })
 

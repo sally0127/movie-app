@@ -7,3 +7,5 @@ export const SEAT_CODES = [
 ].flat()
 
 export const SOLD_AT_START = ["A3", "B2", "B4", "C3", "D3", "E3"]
+
+export const HOLD_MINUTES = 5
