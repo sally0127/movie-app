@@ -1,12 +1,14 @@
 import express from 'express'
 import { pool } from '../db.js'
+import { requireAuth } from '../middleware/requireAuth.js'
 
 const router = express.Router()
 
-router.post('/', async (req, res) => {
-  const { showtimeId, seatCodes, paymentMethod, userId } = req.body
+router.post('/',requireAuth, async (req, res) => {
+  const { showtimeId, seatCodes, paymentMethod } = req.body
+  const userId = req.userId
 
-  if(!showtimeId || !seatCodes || !paymentMethod || !userId) {
+  if(!showtimeId || !seatCodes || !paymentMethod ) {
     return res.status(400).json({ message: '缺少必要資料' })
   }
 

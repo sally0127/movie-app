@@ -1,6 +1,7 @@
 import express from 'express'
 import { pool } from '../db.js'
 import { SEAT_CODES, SOLD_AT_START, HOLD_MINUTES } from '../seatConfig.js'
+import { requireAuth } from '../middleware/requireAuth.js'
 
 const router = express.Router()
 
@@ -112,11 +113,10 @@ router.get('/:id/seats', async (req, res) => {
 
 // 選位或取消選位：點自己保留中的座位是取消，其他可選的座位是保留
 // 第一版在瀏覽器用 transaction 判斷；這裡改由資料庫用有條件的 UPDATE 一句完成判斷和寫入
-// TODO：12/19 改成從 Firebase token 取得 userId，現在先由 body 傳入
-router.post('/:id/seats/:seatCode/toggle', async (req, res) => {
+router.post('/:id/seats/:seatCode/toggle',requireAuth, async (req, res) => {
   const showtimeId = Number(req.params.id)
   const { seatCode } = req.params
-  const { userId } = req.body
+  const userId  = req.userId
 
   if (!Number.isInteger(showtimeId) || !userId) {
     return res.status(400).json({ message: '缺少必要資料' })
