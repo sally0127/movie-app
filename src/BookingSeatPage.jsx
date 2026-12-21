@@ -1,9 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { doc, onSnapshot, runTransaction, Timestamp } from "firebase/firestore"
-import { db } from './firebase'
 import { useAuth } from './AuthContext'
-import { isHoldActive, HOLD_MINUTES,SEAT_ROWS,createDefaultSeats } from './seatUtils'
+import { SEAT_ROWS } from './seatUtils'
 import { apiFetch } from './api'
 
 export default function BookingSeatPage() {
@@ -129,7 +127,7 @@ export default function BookingSeatPage() {
     }
     // 付款在訂單頁用 transaction 處理
     navigate("/order-summary", {
-      state: { cinema, movie, date, showings, paymentMethod, seats: selectedSeats, showtimeId, holdExpiresAt: myExpiry }
+      state: { cinema, movie, date, showings, paymentMethod, seats: selectedSeats, showtimeId, holdExpiresAt: myExpiry,serverOffset}
     })
   }
 
