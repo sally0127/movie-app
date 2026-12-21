@@ -87,7 +87,7 @@ export default function HomePage() {
       return
     }
     const movieTitle = categories.popular?.find(m => m.id === Number(selectedMovie))?.title
-    navigate("/booking", { state: { movie: movieTitle, date, cinema, showings } });
+    navigate("/booking", { state: { movie: movieTitle, date, cinema, showings,movieId: Number(selectedMovie) } });
   }
 
   const handleBookingSeatSearch = () => {
@@ -118,13 +118,13 @@ export default function HomePage() {
   }
 
   const handleSeatSearch = () => {
-    if (!city || !searchMovie || !searchDate || !people || !startTime || !endTime) {
+    if (!city || !searchMovie || !searchDate || !people || !startTime || !endTime ) {
       alert("請填寫完整搜尋資訊")
       return
     }
     const movieTitle = categories.popular?.find(m => m.id === Number(searchMovie))?.title
     navigate("/search-seats", {
-      state: { city, movie: movieTitle, date: searchDate, people: Number(people), starttime: startTime, endtime: endTime }
+      state: { city, movie: movieTitle, date: searchDate, people: Number(people), starttime: startTime, endtime: endTime, movieId: Number(searchMovie) }
     })
   }
 

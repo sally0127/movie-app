@@ -16,7 +16,7 @@ export default function SearchSeatsPage() {
 
   const location = useLocation()
   const navigate = useNavigate()
-  const { city, movie, date, people, starttime, endtime } = location.state || {}
+  const { city, movie, date, people, starttime, endtime ,movieId} = location.state || {}
   const [results, setResults] = useState([])
   const [loading, setLoading] = useState(true)
 
@@ -54,7 +54,7 @@ export default function SearchSeatsPage() {
   }, {})
 
   const handleShowingClick = (cinema, showing) => {
-    navigate("/booking", { state: { movie, date, cinema, showings: showing } })
+    navigate("/booking", { state: { movie, date, cinema, showings: showing ,movieId} })
   }
 
   return (

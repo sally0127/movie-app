@@ -4,11 +4,11 @@ export default function BookingPage() {
 
   const location = useLocation()
   const navigate = useNavigate()
-  const {movie,date,cinema,showings}= location.state || {}
+  const {movie,date,cinema,showings,movieId}= location.state || {}
   const [paymentMethod, setPaymentMethod] = useState("online")
   const handleConfirm =() =>{
     navigate("/booking-seat", {
-      state: { movie, date, cinema, showings, paymentMethod }
+      state: { movie, date, cinema, showings, paymentMethod, movieId }
     })
   }
   return (
