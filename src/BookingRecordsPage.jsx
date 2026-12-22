@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { collection, query, where, getDocs } from 'firebase/firestore'
-import { db } from './firebase'
 import { useAuth } from './AuthContext'
+import { apiFetch } from './api'
 
 export default function BookingRecordsPage() {
 
@@ -16,17 +15,9 @@ export default function BookingRecordsPage() {
       setLoading(false)
       return
     }
-
-    // 一定要用 userId 篩選：Firestore 規則只允許讀自己的訂單，沒篩選會被整個拒絕
-    const q = query(collection(db, "orders"), where("userId", "==", currentUser.uid))
-
-    getDocs(q)
-      .then(snap => {
-        const list = snap.docs.map(d => ({ id: d.id, ...d.data() }))
-        // 在前端依建立時間排序，新的在前面（用 orderBy 的話要另外建立索引）
-        list.sort((a, b) => (b.createdAt?.toMillis() ?? 0) - (a.createdAt?.toMillis() ?? 0))
-        setOrders(list)
-      })
+    
+    apiFetch('/api/orders/mine')
+      .then(data => setOrders(data.orders))
       .catch(err => console.error("讀取訂票紀錄失敗：", err))
       .finally(() => setLoading(false))
   }, [currentUser])
@@ -50,12 +41,12 @@ export default function BookingRecordsPage() {
         <div key={order.id} className="booking-record">
           <p>訂單編號：{order.id}</p>
           <p>影城：{order.cinema}</p>
-          <p>電影：{order.movie}</p>
-          <p>日期：{order.date}</p>
-          <p>場次：{order.showings}</p>
-          <p>座位：{order.seats?.join(', ')}</p>
+          <p>電影：{order.movieTitle}</p>
+          <p>日期：{new Date(order.startTime).toLocaleDateString('zh-TW')}</p>
+          <p>場次：{new Date(order.startTime).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false })}</p>
+          <p>座位：{order.seatCodes.join(', ')}</p>
           <p>付款方式：{order.paymentMethod === 'counter' ? '現場付款' : '線上付款'}</p>
-          <p>訂購時間：{order.createdAt?.toDate().toLocaleString('zh-TW')}</p>
+          <p>訂購時間：{new Date(order.createdAt).toLocaleString('zh-TW')}</p>
         </div>
       ))}
     </div>
