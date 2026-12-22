@@ -26,6 +26,26 @@
 - CSS
 - Firebase(Firestore、Authentication)
 
+## 第二版：自建後端（開發中）
+
+第一版的選位與付款規則在前端以 Firestore transaction 判斷；第二版改由自建後端判斷，前端只負責畫面與送出請求，避免使用者繞過網頁直接修改資料。
+
+> 線上 Demo 目前為第一版，第二版後端部署後更新。
+
+### 使用技術
+
+- Node.js、Express
+- MySQL（mysql2）
+- Firebase Admin（驗證登入 token）
+
+### 主要設計
+
+- 防止重複保留：選位用一句有條件的 UPDATE 同時完成檢查和寫入，同時搶同一個座位只有一人成功
+- 付款鎖定座位：在 transaction 中以 SELECT ... FOR UPDATE 鎖住座位，確認是自己保留且未到期才建立訂單
+- 伺服器時間：保留到期一律以 MySQL 的 NOW() 判斷，前端倒數也以伺服器時間校正
+- 身分驗證：後端驗證 Firebase token，只信任 token 中的使用者
+- 座位更新：前端每 3 秒向後端更新座位狀態（polling）
+
 
 ## 相關連結: https://movie-app-dun-ten.vercel.app
 
