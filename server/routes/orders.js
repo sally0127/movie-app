@@ -65,6 +65,42 @@ router.post('/',requireAuth, async (req, res) => {
 
 })
 
+// 查詢自己的訂單紀錄
+router.get('/mine', requireAuth, async (req, res) => {
+  const userId = req.userId
+
+  try {
+    const [rows] = await pool.query(
+      `SELECT
+         orders.id AS id,
+         showtimes.cinema AS cinema,
+         showtimes.movie_title AS movieTitle,
+         showtimes.start_time AS startTime,
+         orders.payment_method AS paymentMethod,
+         orders.created_at AS createdAt,
+         GROUP_CONCAT(seats.seat_code ORDER BY seats.seat_code) AS seatCodes
+       FROM orders
+       INNER JOIN showtimes ON orders.showtime_id = showtimes.id
+       INNER JOIN order_seats ON order_seats.order_id = orders.id
+       INNER JOIN seats ON seats.id = order_seats.seat_id
+       WHERE orders.user_id = ?
+       GROUP BY orders.id
+       ORDER BY orders.created_at DESC`,
+      [userId]
+    )
+
+    // GROUP_CONCAT 回傳的是字串 "C2,C4"，轉成陣列 ["C2", "C4"] 給前端
+    const orders = rows.map(row => ({
+      ...row,
+      seatCodes: row.seatCodes.split(','),
+    }))
+
+    res.json({ orders })
+  } catch (err) {
+    console.error(err)
+    res.status(500).json({ message: '查詢訂單失敗' })
+  }
+})
 
 
 export default router
