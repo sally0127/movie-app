@@ -96,7 +96,7 @@ export default function HomePage() {
       return
     }
     const movieTitle = categories.popular?.find(m => m.id === Number(selectedMovie))?.title
-    navigate("/seat", { state: { cinema, movie: movieTitle, date, showings } });
+    navigate("/seat", { state: { cinema, movie: movieTitle, date, showings,movieId: Number(selectedMovie) } });
   }
 
   // 連動選單：上層一改，下層就清空
