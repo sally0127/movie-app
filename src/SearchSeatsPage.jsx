@@ -1,16 +1,13 @@
 import React, { useState, useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { doc, getDoc } from 'firebase/firestore'
-import { db } from './firebase'
 import { SHOWINGS, cinemasInCity } from './scheduleData'
-import { createDefaultSeats, isHoldActive } from './seatUtils'
+import { createDefaultSeats} from './seatUtils'
+import { apiFetch } from './api'
 
-// 空位數：已售出，或別人保留中且還沒到期的座位都不算
-function countAvailable(seats, now) {
-  return Object.values(seats)
-    .filter(seat => seat.status !== "sold" && !isHoldActive(seat, now))
-    .length
-}
+// 還沒有人點過的場次不在資料庫裡，空位數 = 預設座位扣掉一開始就售出的
+const DEFAULT_AVAILABLE = Object.values(createDefaultSeats())
+  .filter(seat => seat.status !== 'sold')
+  .length
 
 export default function SearchSeatsPage() {
 
@@ -32,21 +29,34 @@ export default function SearchSeatsPage() {
       showingsInRange.map(showing => ({ cinema, showing }))
     )
 
-    const now = Date.now()
-    Promise.all(candidates.map(async ({ cinema, showing }) => {
-      const showtimeId = `${cinema}_${movie}_${date}_${showing}`.replaceAll("/", "-")
-      const snap = await getDoc(doc(db, "showtimes", showtimeId))
-      // 還沒有文件的場次代表沒人選過位，用預設座位計算
-      const seats = snap.exists() ? snap.data().seats : createDefaultSeats()
-      return { cinema, showing, available: countAvailable(seats, now) }
-    }))
-      .then(list => {
+    const params = new URLSearchParams({
+      movieId,
+      date,
+      cinemas: cinemas.join(','),
+    })
+
+    apiFetch(`/api/showtimes/availability?${params}`)
+      .then(data => {
+        // 後端回傳已建立的場次，用「影城_時間」當 key，方便查找
+        const availableMap = {}
+        data.showtimes.forEach(s => {
+          const showing = new Date(s.startTime).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false })
+          availableMap[`${s.cinema}_${showing}`] = s.available
+        })
+
+        // 每個候選場次：後端有就用後端的空位數，沒有就是沒人點過，用預設值
+        const list = candidates.map(({ cinema, showing }) => ({
+          cinema,
+          showing,
+          available: availableMap[`${cinema}_${showing}`] ?? DEFAULT_AVAILABLE,
+        }))
+
         setResults(list.filter(r => r.available >= people))
       })
       .catch(err => console.error("搜尋空位失敗：", err))
       .finally(() => setLoading(false))
-  }, [city, movie, date, people, starttime, endtime])
-
+  }, [city, movie, date, people, starttime, endtime, movieId])
+      
   const groupedByCinema = results.reduce((groups, r) => {
     if (!groups[r.cinema]) groups[r.cinema] = []
     groups[r.cinema].push(r)
