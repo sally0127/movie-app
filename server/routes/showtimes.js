@@ -170,4 +170,48 @@ router.post('/:id/seats/:seatCode/toggle',requireAuth, async (req, res) => {
   }
 })
 
+// 快搜：查詢某部電影、某一天、幾間影城中，已建立場次的空位數
+router.get('/availability', async (req, res) => {
+  const { movieId, date, cinemas } = req.query
+
+  if (!movieId || !date || !cinemas) {
+    return res.status(400).json({ message: '缺少搜尋條件' })
+  }
+
+  // 前端傳來的是台灣日期，換算成這一天在 UTC 的開始和結束
+  const dayStart = new Date(`${date}T00:00:00+08:00`)
+  const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000)
+
+  try {
+    const [rows] = await pool.query(
+      `SELECT
+         showtimes.cinema AS cinema,
+         showtimes.start_time AS startTime,
+         SUM(
+           seats.status = 'available'
+           OR (seats.status = 'selected' AND seats.hold_expires_at <= NOW())
+         ) AS available
+       FROM showtimes
+       INNER JOIN seats ON seats.showtime_id = showtimes.id
+       WHERE showtimes.movie_id = ?
+         AND showtimes.cinema IN (?)
+         AND showtimes.start_time >= ?
+         AND showtimes.start_time < ?
+       GROUP BY showtimes.id`,
+      [movieId, cinemas.split(','), dayStart, dayEnd]
+    )
+
+    // SUM 的結果 mysql2 會回傳成字串，轉成數字
+    const showtimes = rows.map(row => ({
+      ...row,
+      available: Number(row.available),
+    }))
+
+    res.json({ showtimes })
+  } catch (err) {
+    console.error(err)
+    res.status(500).json({ message: '查詢空位失敗' })
+  }
+})
+
 export default router
