@@ -84,7 +84,7 @@ router.get('/mine', requireAuth, async (req, res) => {
        INNER JOIN order_seats ON order_seats.order_id = orders.id
        INNER JOIN seats ON seats.id = order_seats.seat_id
        WHERE orders.user_id = ?
-       GROUP BY orders.id
+       GROUP BY orders.id, showtimes.cinema, showtimes.movie_title, showtimes.start_time, orders.payment_method, orders.created_at
        ORDER BY orders.created_at DESC`,
       [userId]
     )
