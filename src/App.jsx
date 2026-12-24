@@ -13,6 +13,7 @@ import LoginPage from './LoginPage'
 import BookingRecordsPage from './BookingRecordsPage'
 import MoviesPage from './MoviesPage'
 import TheaterPage from './TheaterPage'
+import ServerWakeNotice from './ServerWakeNotice'
 
 export default function App() {
   const location = useLocation();
@@ -20,6 +21,7 @@ export default function App() {
   
   return (
     <div>
+      <ServerWakeNotice />
       {isBookingPage ? <BookingNavbar /> : <Navbar />}
       <Routes>
         <Route path="/" element={<HomePage />} />
