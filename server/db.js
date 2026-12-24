@@ -12,6 +12,8 @@ export const pool = mysql.createPool({
   // 只在本機開發時允許：MySQL 和後端在同一台電腦，不會經過外部網路
   // 部署到雲端時不設定這個變數，改用 TLS 加密連線
   allowPublicKeyRetrieval: process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL === 'true',
+  // 連雲端資料庫時用 TLS 加密；本機 MySQL 不用
+  ssl: process.env.DB_SSL === 'true' ? { minVersion: 'TLSv1.2', rejectUnauthorized: true } : undefined,
 })
 
 // 每條連線建立時，把 MySQL 的時區設成 UTC，跟 mysql2 的設定一致

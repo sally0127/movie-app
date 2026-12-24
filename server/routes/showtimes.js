@@ -19,49 +19,55 @@ router.post('/', async (req, res) => {
     return res.status(400).json({ message: '開場時間格式錯誤' })
   }
 
-  // transaction 裡的每一句 SQL 都要用同一條連線
-  const connection = await pool.getConnection()
+  // 兩個請求同時建立同一個場次時，其中一個可能失敗
+  // 重試時場次已經建好，INSERT IGNORE 會略過，改用 SELECT 拿到 id
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    // transaction 裡的每一句 SQL 都要用同一條連線
+    const connection = await pool.getConnection()
 
-  try {
-    await connection.beginTransaction()
+    try {
+      await connection.beginTransaction()
 
-    // 場次已存在時，UNIQUE (cinema, movie_id, start_time) 會擋下，IGNORE 讓它不報錯
-    // 兩個人同時進入同一個新場次，也只會建立一筆
-    const [result] = await connection.query(
-      'INSERT IGNORE INTO showtimes (cinema, movie_id, movie_title, start_time) VALUES (?, ?, ?, ?)',
-      [cinema, movieId, movieTitle, start]
-    )
-
-    let showtimeId
-
-    if (result.affectedRows === 1) {
-      // 新建立的場次：一起建立座位，和場次在同一個 transaction，不會出現沒有座位的場次
-      showtimeId = result.insertId
-      const seatRows = SEAT_CODES.map(code => [
-        showtimeId,
-        code,
-        SOLD_AT_START.includes(code) ? 'sold' : 'available',
-      ])
-      await connection.query(
-        'INSERT INTO seats (showtime_id, seat_code, status) VALUES ?',
-        [seatRows]
+      // 場次已存在時，UNIQUE (cinema, movie_id, start_time) 會擋下，IGNORE 讓它不報錯
+      const [result] = await connection.query(
+        'INSERT IGNORE INTO showtimes (cinema, movie_id, movie_title, start_time) VALUES (?, ?, ?, ?)',
+        [cinema, movieId, movieTitle, start]
       )
-    } else {
-      const [rows] = await connection.query(
-        'SELECT id FROM showtimes WHERE cinema = ? AND movie_id = ? AND start_time = ?',
-        [cinema, movieId, start]
-      )
-      showtimeId = rows[0].id
+
+      let showtimeId
+
+      if (result.affectedRows === 1) {
+        // 新建立的場次：一起建立座位，和場次在同一個 transaction，不會出現沒有座位的場次
+        showtimeId = result.insertId
+        const seatRows = SEAT_CODES.map(code => [
+          showtimeId,
+          code,
+          SOLD_AT_START.includes(code) ? 'sold' : 'available',
+        ])
+        await connection.query(
+          'INSERT INTO seats (showtime_id, seat_code, status) VALUES ?',
+          [seatRows]
+        )
+      } else {
+        const [rows] = await connection.query(
+          'SELECT id FROM showtimes WHERE cinema = ? AND movie_id = ? AND start_time = ?',
+          [cinema, movieId, start]
+        )
+        showtimeId = rows[0].id
+      }
+
+      await connection.commit()
+      return res.json({ showtimeId })
+    } catch (err) {
+      await connection.rollback()
+      // 最後一次也失敗，才真的回傳錯誤
+      if (attempt === 2) {
+        console.error(err)
+        return res.status(500).json({ message: '取得場次失敗' })
+      }
+    } finally {
+      connection.release()
     }
-
-    await connection.commit()
-    res.json({ showtimeId })
-  } catch (err) {
-    await connection.rollback()
-    console.error(err)
-    res.status(500).json({ message: '取得場次失敗' })
-  } finally {
-    connection.release()
   }
 })
 
