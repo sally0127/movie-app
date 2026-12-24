@@ -7,7 +7,9 @@ import ordersRouter from './routes/orders.js'
 
 const app = express()
 
-app.use(cors({ origin: process.env.CLIENT_ORIGIN }))
+// CLIENT_ORIGIN 可以放多個網址，用逗號隔開，例如正式網址和預覽網址
+// cors 的 origin 可以接受陣列，陣列裡的網址都允許呼叫 API
+app.use(cors({ origin: process.env.CLIENT_ORIGIN.split(',') }))
 app.use(express.json())
 app.use('/api/showtimes', showtimesRouter)
 app.use('/api/orders', ordersRouter)
