@@ -1,5 +1,10 @@
+export type SeatStatus = "available" | "sold" | "held"
 
-export const HOLD_MINUTES = 5
+export type DefaultSeat = {
+  status: SeatStatus
+  selectedBy: string | null
+  holdExpiresAt: string | null
+}
 
 export const SEAT_ROWS = [
   ["A1", "A2", "A3", "A4", "A5"],
@@ -11,8 +16,8 @@ export const SEAT_ROWS = [
 
 const SOLD_AT_START = ["A3", "B2", "B4", "C3", "D3", "E3"]
 
-export function createDefaultSeats() {
-  const seats = {}
+export function createDefaultSeats(): Record<string, DefaultSeat> {
+  const seats: Record<string, DefaultSeat> = {}
   SEAT_ROWS.flat().forEach(id => {
     seats[id] = {
       status: SOLD_AT_START.includes(id) ? "sold" : "available",
@@ -21,10 +26,4 @@ export function createDefaultSeats() {
     }
   })
   return seats
-}
-
-export function isHoldActive(seat, now) {
-  return seat.status === "selected"
-    && seat.holdExpiresAt
-    && seat.holdExpiresAt.toMillis() > now
 }

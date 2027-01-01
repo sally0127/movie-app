@@ -30,7 +30,7 @@ movie-app/
 │   ├── index.css
 │   ├── firebase.js            # Firebase 初始化
 │   ├── AuthContext.jsx        # 全站登入狀態
-│   ├── seatUtils.js           # 座位共用設定與判斷
+│   ├── seatUtils.ts          # 座位共用設定與判斷
 │   ├── scheduleData.js        # 影城、日期、場次等固定資料
 │   ├── movieApi.js            # 電影介紹用的 TMDB 資料（含快取）
 │   ├── Navbar.jsx
@@ -65,7 +65,7 @@ movie-app/
 - TMDB API Key 存在環境變數 VITE_API_KEY，.env 不進版控
 - 使用原生 CSS，不使用 CSS framework
 - 元件命名使用 PascalCase
-- 座位規則、影城與場次資料只寫在 seatUtils.js、scheduleData.js，各頁面 import 使用，不重複定義
+- 座位規則、影城與場次資料只寫在 seatUtils.ts、scheduleData.js，各頁面 import 使用，不重複定義
 - 座位狀態的讀取、判斷、寫入必須在同一個 runTransaction 裡完成，不用 setDoc 覆蓋整份座位資料
 - 註解只寫「為什麼這樣做」，不寫程式本身已經看得出來的事
 
@@ -138,7 +138,7 @@ seats: {
   - 別人保留中且未到期：拒絕，顯示「此座位保留中」
   - 自己保留中且未到期：取消選位，不延長保留時間
   - 其他（可選，或保留已到期）：保留給自己，holdExpiresAt 設為 HOLD_MINUTES（5 分鐘）後
-- 到期釋放採 lazy expiry：不另外寫入釋放，由畫面依 isHoldActive() 顯示，下一個人選位時由 transaction 判斷是否過期
+- 到期釋放採 lazy expiry：不另外寫入釋放，後端查詢座位時把已過期的保留當成可選回傳，下一個人選位時由後端判斷是否過期
 - 畫面每秒更新時間，計算座位狀態與倒數
 - 多裝置：用 mineRef 記錄自己保留的座位，發現這些座位變成自己買的已售出時，自動跳到訂單完成頁 
 
